@@ -8,7 +8,7 @@ Calendário fofo para casais: agenda com horários por dia e um mural de post-it
 - Aba **Mural**: post-its; no tipo *Compras* cada linha vira um item com checkbox.
 - Celular: "Adicionar à tela inicial" para abrir como app.
 
-## Sincronização entre os dois
-Os dados ficam em `data.json` num repositório **privado** separado (ex.: `CoupleDate-dados`).
-Em ⚙️, informe `dono/repo` e um token fine-grained com acesso só a esse repositório (*Contents: Read and write*).
-Sem token, os dados ficam só no aparelho.
+## Código do casal (sincronização)
+Os dados ficam em `data.json` no repositório **privado** `CoupleDate-dados`.
+Uma única vez, em ⚙️, uma pessoa cola um token fine-grained (acesso a `CoupleDate` e `CoupleDate-dados`, *Contents: Read and write*) e escolhe um código.
+O token é salvo em `vault.json` criptografado com o código (PBKDF2 600k + AES-GCM). Nos outros aparelhos basta digitar o código; ele fica lembrado no aparelho.

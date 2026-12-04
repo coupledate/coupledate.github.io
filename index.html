@@ -133,6 +133,15 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
 .hint{font-size:12px;color:var(--muted);line-height:1.4}
 .empty{color:var(--muted);text-align:center;padding:20px;font-size:14px}
 
+.lock{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;align-items:center;justify-content:center;padding:20px}
+.lock.open{display:flex}
+.lock-card{background:var(--surface);border-radius:28px;box-shadow:var(--shadow);padding:28px;max-width:360px;width:100%;text-align:center;display:flex;flex-direction:column;gap:12px}
+.logo.big{font-size:34px}
+.lock-card p{color:var(--muted);margin:0}
+.lock-card input{text-align:center}
+.link{color:var(--muted);font-size:13px;text-decoration:underline}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
 ::view-transition-old(dayhl),::view-transition-new(dayhl){animation-duration:.35s;height:100%}
 </style>
 </head>
@@ -225,14 +234,25 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
 
 <!-- config sheet -->
 <div class="backdrop" id="cfgModal"><form class="sheet" id="cfgForm">
-  <h3>Sincronizar entre vocês 💞</h3>
-  <p class="hint">Os dados ficam no arquivo <code>data.json</code> de um repositório (de preferência <b>privado</b>) no GitHub. Cada celular/PC precisa de um token fine-grained com acesso só a esse repositório e permissão <i>Contents: Read and write</i>. Sem token, tudo fica salvo só neste aparelho.</p>
-  <div class="field"><label>Repositório dos dados (dono/nome)</label><input name="repo" placeholder="leobastos7/CoupleDate-dados"></div>
-  <div class="field"><label>Token</label><input name="token" type="password" placeholder="github_pat_..."></div>
+  <h3>Criar o código do casal 💞</h3>
+  <p class="hint">Só precisa ser feito <b>uma vez</b>, por uma de vocês dois. Cole o token do GitHub e escolha um código. Depois, nos outros aparelhos, basta digitar o código.<br>O token é guardado <b>criptografado com o código</b>: sem o código, ninguém consegue usá-lo. Use um código longo (uma frase de vocês é ótimo).</p>
+  <div class="field"><label>Token do GitHub</label><input name="token" type="password" placeholder="github_pat_..." autocomplete="off"></div>
+  <div class="field"><label>Código do casal (mín. 8 caracteres)</label><input name="code" type="password" minlength="8" placeholder="ex.: nosso-primeiro-date-no-japa"></div>
+  <p class="hint" id="cfgMsg"></p>
   <div class="actions">
+    <button type="button" class="btn danger" id="logoutBtn">Sair</button>
     <button type="button" class="btn ghost" data-close>Fechar</button>
-    <button class="btn">Salvar e sincronizar</button>
+    <button class="btn">Criar</button>
   </div>
+</form></div>
+
+<!-- lock screen -->
+<div class="lock" id="lock"><form class="lock-card" id="lockForm">
+  <div class="logo big">Couple<span class="h">♥</span>Date</div>
+  <p>Digite o código do casal para abrir o calendário de vocês 💌</p>
+  <input name="code" type="password" placeholder="código do casal" autocomplete="current-password" required>
+  <button class="btn">Entrar</button>
+  <button type="button" class="link" id="lockSkip">usar só neste aparelho</button>
 </form></div>
 
 <script>
@@ -400,12 +420,43 @@ async function push(retry=true){
 function merge(theirs,mine){const m=(a,b)=>{const map=new Map(a.map(x=>[x.id,x]));b.forEach(x=>map.set(x.id,x));return[...map.values()];};
   return{events:m(theirs.events,mine.events),notes:m(theirs.notes,mine.notes)};}
 function save(rerender=true){localStorage.setItem('cd-data',JSON.stringify(data)); if(rerender)renderAll(); push();}
-$('#cfgBtn').onclick=()=>{$('#cfgForm').repo.value=cfg.repo||'';$('#cfgForm').token.value=cfg.token||'';open('#cfgModal');};
-$('#cfgForm').onsubmit=e=>{e.preventDefault();cfg={repo:e.target.repo.value.trim(),token:e.target.token.value.trim()};localStorage.setItem('cd-cfg',JSON.stringify(cfg));close();pull();};
+/* ---------- couple code: token encrypted with the code (PBKDF2 + AES-GCM) ---------- */
+const DATA_REPO='leobastos7/CoupleDate-dados', SITE_REPO='leobastos7/CoupleDate';
+const enc=new TextEncoder(), b2a=b=>btoa(String.fromCharCode(...new Uint8Array(b))), a2b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function keyFrom(code,salt){const k=await crypto.subtle.importKey('raw',enc.encode(code.trim()),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+async function seal(token,code){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyFrom(code,salt),enc.encode(token));return{v:1,salt:b2a(salt),iv:b2a(iv),ct:b2a(ct)};}
+async function unseal(v,code){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:a2b(v.iv)},await keyFrom(code,a2b(v.salt)),a2b(v.ct));return new TextDecoder().decode(pt);}
+async function getVault(){try{const r=await fetch('vault.json?t='+Date.now());return r.ok?await r.json():null;}catch{return null;}}
+function login(token){cfg={repo:DATA_REPO,token};localStorage.setItem('cd-cfg',JSON.stringify(cfg));$('#lock').classList.remove('open');pull();}
+
+$('#lockForm').onsubmit=async e=>{e.preventDefault();const f=e.target,btn=f.querySelector('.btn');btn.textContent='Abrindo…';
+  try{login(await unseal(await getVault(),f.code.value));}
+  catch{f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');f.code.value='';f.code.placeholder='código errado 💔';}
+  btn.textContent='Entrar';};
+$('#lockSkip').onclick=()=>{localStorage.setItem('cd-local','1');$('#lock').classList.remove('open');status('só neste aparelho');};
+
+$('#cfgBtn').onclick=()=>{$('#cfgMsg').textContent=cfg.token?'Este aparelho já está conectado 💞':'';$('#logoutBtn').style.display=cfg.token?'':'none';open('#cfgModal');};
+$('#logoutBtn').onclick=()=>{if(confirm('Desconectar este aparelho? (os dados continuam salvos no GitHub)')){localStorage.removeItem('cd-cfg');localStorage.removeItem('cd-local');location.reload();}};
+$('#cfgForm').onsubmit=async e=>{e.preventDefault();const f=e.target,token=f.token.value.trim(),code=f.code.value;
+  if(!token||code.trim().length<8){$('#cfgMsg').textContent='Preencha o token e um código de pelo menos 8 caracteres.';return;}
+  $('#cfgMsg').textContent='Testando o token…';
+  const h={Authorization:`Bearer ${token}`,Accept:'application/vnd.github+json'};
+  const t=await fetch(`https://api.github.com/repos/${DATA_REPO}`,{headers:h});
+  if(!t.ok){$('#cfgMsg').textContent='Esse token não acessa o repositório '+DATA_REPO+' ('+t.status+').';return;}
+  $('#cfgMsg').textContent='Criptografando e salvando…';
+  const url=`https://api.github.com/repos/${SITE_REPO}/contents/vault.json`;
+  const old=await fetch(url,{headers:h});const oldSha=old.ok?(await old.json()).sha:undefined;
+  const r=await fetch(url,{method:'PUT',headers:h,body:JSON.stringify({message:'Couple♥Date: código do casal',content:b64e(JSON.stringify(await seal(token,code))),sha:oldSha})});
+  if(!r.ok){$('#cfgMsg').textContent='Não consegui salvar o código ('+r.status+'). O token precisa de acesso também ao repositório '+SITE_REPO+'.';return;}
+  f.reset();close();login(token);alert('Pronto! 💕 Em ~1 minuto o código já funciona nos outros aparelhos.');};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull();});
 
 function renderAll(){renderCal();renderDay();renderNotes();}
-renderAll(); pull();
+renderAll();
+if(cfg.token) pull();
+else getVault().then(v=>{ if(v&&!localStorage.getItem('cd-local')) $('#lock').classList.add('open'); else status('só neste aparelho'); });
 </script>
 </body>
 </html>
