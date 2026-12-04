@@ -46,7 +46,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
 
 /* calendar */
 .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.cal-head h2{margin:0;font-size:20px;text-transform:capitalize}
+.cal-head h2{margin:0;font-size:20px}.cal-head h2::first-letter,.day-title h3::first-letter{text-transform:uppercase}
 .wk,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .wk span{font-size:12px;color:var(--muted);padding:4px 0}
 .day{aspect-ratio:1;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;font-weight:500;transition:background .2s,transform .15s}
@@ -64,7 +64,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
 .day-pill{background:var(--accent);color:#fff;border-radius:18px;padding:8px 14px;text-align:center;min-width:64px}
 .day-pill b{display:block;font-size:24px;line-height:1}
 .day-pill small{font-size:11px;text-transform:uppercase;letter-spacing:1px}
-.day-title h3{margin:0;font-size:18px;text-transform:capitalize}
+.day-title h3{margin:0;font-size:18px}
 .day-title p{margin:2px 0 0;color:var(--muted);font-size:13px}
 .timeline{position:relative;max-height:60vh;overflow-y:auto;padding-right:4px;scroll-behavior:smooth}
 .hour{display:grid;grid-template-columns:48px 1fr;min-height:52px;border-top:1px dashed var(--line)}
