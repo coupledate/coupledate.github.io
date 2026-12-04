@@ -133,6 +133,27 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
 .hint{font-size:12px;color:var(--muted);line-height:1.4}
 .empty{color:var(--muted);text-align:center;padding:20px;font-size:14px}
 
+.sync{text-align:right;line-height:1.3}.sync b{color:var(--text);font-weight:600;font-size:13px}
+/* confirm */
+.backdrop.ask{align-items:center;z-index:40}
+.ask-card{max-width:340px;border-radius:26px;text-align:center;margin:20px;animation:bounceIn .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bounceIn{from{transform:scale(.7);opacity:0}}
+.ask-icon{font-size:42px;margin-bottom:6px;animation:wiggle 1.2s ease-in-out infinite}
+@keyframes wiggle{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+.ask-card h3{margin:0 0 6px}.ask-card p{margin:0}
+/* hearts */
+.heart{position:fixed;z-index:60;pointer-events:none;font-size:calc(22px*var(--s));transform:translate(-50%,-50%);animation:burst 1.3s cubic-bezier(.15,.8,.3,1) forwards}
+@keyframes burst{0%{transform:translate(-50%,-50%) scale(0);opacity:1}
+  25%{transform:translate(calc(-50% + var(--dx)*.7),calc(-50% + var(--dy)*.7)) scale(1.2) rotate(var(--rot));opacity:1}
+  100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) + 140px)) scale(.8) rotate(calc(var(--rot)*2));opacity:0}}
+/* add-note tile, always first in the board */
+.add-note{min-height:170px;border:3px dashed color-mix(in srgb,var(--accent) 55%,transparent);border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  color:var(--accent-strong);font-family:Caveat,cursive;font-size:22px;background:color-mix(in srgb,var(--accent-soft) 35%,transparent);transition:transform .2s,background .2s}
+.add-note span{font-family:Fredoka;font-size:46px;line-height:1;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.add-note:hover{transform:translateY(-3px);background:color-mix(in srgb,var(--accent-soft) 70%,transparent)}
+.add-note:hover span{transform:rotate(90deg) scale(1.1)}
+.postit.tear{animation:tear .38s ease-in forwards}
+@keyframes tear{to{transform:translateY(40px) rotate(18deg) scale(.6);opacity:0}}
 .lock{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;align-items:center;justify-content:center;padding:20px}
 .lock.open{display:flex}
 .lock-card{background:var(--surface);border-radius:28px;box-shadow:var(--shadow);padding:28px;max-width:360px;width:100%;text-align:center;display:flex;flex-direction:column;gap:12px}
@@ -150,7 +171,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
   <header>
     <div class="logo">Couple<span class="h">♥</span>Date</div>
     <div class="hdr-right">
-      <span class="sync" id="sync"></span>
+      <span class="sync"><b id="hello"></b><br><span id="sync"></span></span>
       <button class="icon-btn" id="themeBtn" title="Tema">🌙</button>
       <button class="icon-btn" id="cfgBtn" title="Sincronizar">⚙️</button>
     </div>
@@ -246,11 +267,24 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
   </div>
 </form></div>
 
+<!-- confirm dialog -->
+<div class="backdrop ask" id="askModal"><div class="sheet ask-card">
+  <div class="ask-icon" id="askIcon"></div>
+  <h3 id="askTitle"></h3>
+  <p id="askText" class="hint"></p>
+  <div class="actions">
+    <button type="button" class="btn ghost" id="askNo">Cancelar</button>
+    <button type="button" class="btn" id="askOk"></button>
+  </div>
+</div></div>
+
 <!-- lock screen -->
 <div class="lock" id="lock"><form class="lock-card" id="lockForm">
   <div class="logo big">Couple<span class="h">♥</span>Date</div>
-  <p>Digite o código do casal para abrir o calendário de vocês 💌</p>
-  <input name="code" type="password" placeholder="código do casal" autocomplete="current-password" required>
+  <p>Oi! Como você quer ser chamado(a)? 💌</p>
+  <input name="username" placeholder="seu nome" autocomplete="username" maxlength="20" required>
+  <p id="codeHint">E o código do casal, para abrir o calendário de vocês:</p>
+  <input name="code" type="password" placeholder="código do casal" autocomplete="current-password">
   <button class="btn">Entrar</button>
   <button type="button" class="link" id="lockSkip">usar só neste aparelho</button>
 </form></div>
@@ -344,15 +378,17 @@ function openEv(ev,time){
 }
 $('#evForm').onsubmit=e=>{e.preventDefault();const f=e.target;
   const o={id:editEv?.id||uid(),title:f.title.value.trim(),date:f.date.value,start:f.start.value,end:f.end.value,notes:f.notes.value.trim(),who:$('#whoChips .on')?.dataset.v||'nos'};
-  data.events=data.events.filter(x=>x.id!==o.id).concat(o); sel=o.date; close(); save(); };
-$('#evDel').onclick=()=>{if(confirm('Excluir este compromisso?')){data.events=data.events.filter(x=>x.id!==editEv.id);close();save();}};
+  o.by=editEv?.by||localStorage.getItem('cd-name')||'';
+  data.events=data.events.filter(x=>x.id!==o.id).concat(o); sel=o.date; close(); save(); hearts(); };
+$('#evDel').onclick=async()=>{const ev=editEv;close();
+  if(await ask('Excluir este compromisso?',`“${ev.title}” vai sumir da agenda de vocês.`,'Excluir','🗓️')){data.events=data.events.filter(x=>x.id!==ev.id);save();}
+  else openEv(ev);};
 
 /* ---------- notes ---------- */
 const KIND={lembrete:'💭',compras:'🛒',ideia:'✨'};
 function renderNotes(){
   const b=$('#board');
-  if(!data.notes.length){b.innerHTML='<p class="empty">Nenhum post-it ainda. Toque no + para colar um 💛</p>';return;}
-  b.innerHTML=data.notes.map((n,i)=>{
+  b.innerHTML=`<button class="add-note" id="addNote"><span>+</span>${data.notes.length?'Novo post-it':'Cole o primeiro post-it 💛'}</button>`+data.notes.map((n,i)=>{
     const r=((parseInt(n.id.slice(-3),36)%7)-3)*.8;
     const body=n.kind==='compras'
       ?`<ul>${n.items.map((it,j)=>`<li class="${it.done?'done':''}"><input type="checkbox" data-n="${n.id}" data-j="${j}" ${it.done?'checked':''}>${esc(it.t)}</li>`).join('')}</ul>`
@@ -363,6 +399,7 @@ function renderNotes(){
 $('#board').onclick=e=>{
   const cb=e.target.closest('input[type=checkbox]');
   if(cb){const n=data.notes.find(x=>x.id===cb.dataset.n);n.items[cb.dataset.j].done=cb.checked;save(false);cb.parentElement.classList.toggle('done',cb.checked);return;}
+  if(e.target.closest('#addNote')) return openNt(null);
   const p=e.target.closest('.postit'); if(p) openNt(data.notes.find(x=>x.id===p.dataset.id));
 };
 let editNt=null, ntColor='--p1';
@@ -380,9 +417,32 @@ $('#ntForm').onsubmit=e=>{e.preventDefault();const f=e.target;const kind=$('#kin
   const o={id:editNt?.id||uid(),kind,title:f.title.value.trim(),color:ntColor};
   if(kind==='compras'){const old=editNt?.items||[];o.items=f.body.value.split('\n').map(t=>t.trim()).filter(Boolean).map(t=>({t,done:!!old.find(i=>i.t===t&&i.done)}));}
   else o.body=f.body.value.trim();
+  o.by=editNt?.by||localStorage.getItem('cd-name')||'';
   const i=data.notes.findIndex(x=>x.id===o.id); if(i>=0)data.notes[i]=o; else data.notes.unshift(o);
-  close(); save(); };
-$('#ntDel').onclick=()=>{if(confirm('Arrancar este post-it?')){data.notes=data.notes.filter(x=>x.id!==editNt.id);close();save();}};
+  close(); save(); hearts(); };
+$('#ntDel').onclick=async()=>{const n=editNt;close();
+  if(await ask('Arrancar este post-it?',n.title?`“${n.title}” vai sair do mural.`:'Ele vai sair do mural.','Arrancar','📌')){
+    const el=document.querySelector(`.postit[data-id="${n.id}"]`);
+    if(el){el.classList.add('tear');await new Promise(r=>setTimeout(r,380));}
+    data.notes=data.notes.filter(x=>x.id!==n.id);save();}
+  else openNt(n);};
+
+/* ---------- confirm dialog in site palette ---------- */
+function ask(title,text,okLabel,icon='💭',single=false){return new Promise(res=>{
+  $('#askIcon').textContent=icon;$('#askTitle').textContent=title;$('#askText').textContent=text;
+  $('#askOk').textContent=okLabel;$('#askNo').style.display=single?'none':'';
+  const m=$('#askModal');m.classList.add('open');
+  const done=v=>{m.classList.remove('open');$('#askOk').onclick=$('#askNo').onclick=m.onclick=null;res(v);};
+  $('#askOk').onclick=()=>done(true);$('#askNo').onclick=()=>done(false);m.onclick=e=>{if(e.target===m)done(false);};});}
+
+/* ---------- heart burst on completion ---------- */
+function hearts(x=innerWidth/2,y=innerHeight/2){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const H=['❤️','💕','💗','💖','💘','♥'];
+  for(let i=0;i<18;i++){const s=document.createElement('span');s.className='heart';s.textContent=H[i%H.length];
+    const a=Math.random()*Math.PI*2,d=70+Math.random()*130;
+    s.style.cssText=`left:${x}px;top:${y}px;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d-90}px;--rot:${(Math.random()-.5)*80}deg;--s:${.7+Math.random()*.9};animation-delay:${Math.random()*90}ms`;
+    document.body.appendChild(s);setTimeout(()=>s.remove(),1500);}}
 
 /* ---------- modals & tabs ---------- */
 function open(s){$(s).classList.add('open');}
@@ -391,7 +451,9 @@ $$('.backdrop').forEach(b=>b.addEventListener('click',e=>{if(e.target===b||e.tar
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
 $$('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;$$('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
   $('.layout').style.display=tab==='cal'?'':'none';$('#v-notes').style.display=tab==='notes'?'':'none';});
-$('#fab').onclick=()=>(tab==='notes'||(innerWidth>=900&&false))?openNt(null):openEv(null);
+$('#fab').onclick=()=>openEv(null);
+function fabVis(){$('#fab').style.display=(tab==='notes'&&innerWidth<900)?'none':'';}
+$$('.tabs button').forEach(b=>b.addEventListener('click',fabVis));addEventListener('resize',fabVis);
 function syncLayout(){ if(innerWidth>=900){$('.layout').style.display='';$('#v-notes').style.display='';} }
 addEventListener('resize',syncLayout); syncLayout();
 
@@ -431,14 +493,26 @@ async function unseal(v,code){const pt=await crypto.subtle.decrypt({name:'AES-GC
 async function getVault(){try{const r=await fetch('vault.json?t='+Date.now());return r.ok?await r.json():null;}catch{return null;}}
 function login(token){cfg={repo:DATA_REPO,token};localStorage.setItem('cd-cfg',JSON.stringify(cfg));$('#lock').classList.remove('open');pull();}
 
-$('#lockForm').onsubmit=async e=>{e.preventDefault();const f=e.target,btn=f.querySelector('.btn');btn.textContent='Abrindo…';
-  try{login(await unseal(await getVault(),f.code.value));}
-  catch{f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');f.code.value='';f.code.placeholder='código errado 💔';}
+function shake(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');}
+function setName(n){localStorage.setItem('cd-name',n);showName();}
+function showName(){const n=localStorage.getItem('cd-name');$('#hello').textContent=n?`Oi, ${n} 💕`:'';}
+let needCode=false;
+function openLock(withCode){needCode=withCode;const f=$('#lockForm');
+  f.username.value=localStorage.getItem('cd-name')||'';
+  f.code.style.display=$('#codeHint').style.display=$('#lockSkip').style.display=withCode?'':'none';
+  f.code.required=withCode; $('#lock').classList.add('open'); setTimeout(()=>(f.username.value?f.code:f.username).focus(),50);}
+$('#lockForm').onsubmit=async e=>{e.preventDefault();const f=e.target,btn=f.querySelector('.btn'),name=f.username.value.trim();
+  if(!name){shake(f);return;}
+  if(!needCode){setName(name);$('#lock').classList.remove('open');hearts();return;}
+  btn.textContent='Abrindo…';
+  try{const tk=await unseal(await getVault(),f.code.value);setName(name);login(tk);hearts();}
+  catch{shake(f);f.code.value='';f.code.placeholder='código errado 💔';}
   btn.textContent='Entrar';};
-$('#lockSkip').onclick=()=>{localStorage.setItem('cd-local','1');$('#lock').classList.remove('open');status('só neste aparelho');};
+$('#lockSkip').onclick=()=>{const n=$('#lockForm').username.value.trim();if(!n){shake($('#lockForm'));return;}
+  setName(n);localStorage.setItem('cd-local','1');$('#lock').classList.remove('open');status('só neste aparelho');};
 
 $('#cfgBtn').onclick=()=>{$('#cfgMsg').textContent=cfg.token?'Este aparelho já está conectado 💞':'';$('#logoutBtn').style.display=cfg.token?'':'none';open('#cfgModal');};
-$('#logoutBtn').onclick=()=>{if(confirm('Desconectar este aparelho? (os dados continuam salvos no GitHub)')){localStorage.removeItem('cd-cfg');localStorage.removeItem('cd-local');location.reload();}};
+$('#logoutBtn').onclick=async()=>{close();if(await ask('Sair deste aparelho?','Os dados de vocês continuam salvos. Para voltar, é só digitar o nome e o código de novo.','Sair','🚪')){['cd-cfg','cd-local','cd-name','cd-data'].forEach(k=>localStorage.removeItem(k));location.reload();}};
 $('#cfgForm').onsubmit=async e=>{e.preventDefault();const f=e.target,token=f.token.value.trim(),code=f.code.value;
   if(!token||code.trim().length<8){$('#cfgMsg').textContent='Preencha o token e um código de pelo menos 8 caracteres.';return;}
   $('#cfgMsg').textContent='Testando o token…';
@@ -450,13 +524,14 @@ $('#cfgForm').onsubmit=async e=>{e.preventDefault();const f=e.target,token=f.tok
   const old=await fetch(url,{headers:h});const oldSha=old.ok?(await old.json()).sha:undefined;
   const r=await fetch(url,{method:'PUT',headers:h,body:JSON.stringify({message:'Couple♥Date: código do casal',content:b64e(JSON.stringify(await seal(token,code))),sha:oldSha})});
   if(!r.ok){$('#cfgMsg').textContent='Não consegui salvar o código ('+r.status+'). O token precisa de acesso também ao repositório '+SITE_REPO+'.';return;}
-  f.reset();close();login(token);alert('Pronto! 💕 Em ~1 minuto o código já funciona nos outros aparelhos.');};
+  f.reset();close();login(token);hearts();ask('Código criado! 💕','Em cerca de 1 minuto ele já funciona nos outros aparelhos.','Oba!','🎉',true);};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull();});
 
 function renderAll(){renderCal();renderDay();renderNotes();}
-renderAll();
-if(cfg.token) pull();
-else getVault().then(v=>{ if(v&&!localStorage.getItem('cd-local')) $('#lock').classList.add('open'); else status('só neste aparelho'); });
+renderAll(); showName();
+if(cfg.token){ pull(); if(!localStorage.getItem('cd-name')) openLock(false); }
+else getVault().then(v=>{ if(v&&!localStorage.getItem('cd-local')) openLock(true);
+  else { status('só neste aparelho'); if(!localStorage.getItem('cd-name')) openLock(false); } });
 </script>
 </body>
 </html>
