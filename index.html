@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Couple♥Date</title>
 <meta name="theme-color" content="#f5ede1">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❤️</text></svg>">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Couple ♥Date"><text y='.9em' font-size='90'>❤️</text></svg>">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
@@ -158,7 +160,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
 .lock{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;align-items:center;justify-content:center;padding:20px}
 .lock.open{display:flex}
 .lock-card{background:var(--surface);border-radius:28px;box-shadow:var(--shadow);padding:28px;max-width:360px;width:100%;text-align:center;display:flex;flex-direction:column;gap:12px}
-.logo.big{font-size:34px}
+.logo.big{font-size:clamp(26px,9vw,34px);white-space:nowrap}
 .lock-card p{color:var(--muted);margin:0}
 .lock-card input{text-align:center}
 .link{color:var(--muted);font-size:13px;text-decoration:underline}
@@ -282,12 +284,12 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
 <!-- lock screen -->
 <div class="lock" id="lock"><form class="lock-card" id="lockForm">
   <div class="logo big">Couple<span class="h">♥</span>Date</div>
-  <p>Oi! Como você quer ser chamado(a)? 💌</p>
+  <p>Entre com o seu nome 💌<br><small>Já entrou em outro aparelho? Use o mesmo nome: é a mesma conta.</small></p>
   <input name="username" placeholder="seu nome" autocomplete="username" maxlength="20" required>
-  <p id="codeHint">E o código do casal, para abrir o calendário de vocês:</p>
+  <p id="codeHint">E o código do casal:</p>
   <input name="code" type="password" placeholder="código do casal" autocomplete="current-password">
   <button class="btn">Entrar</button>
-  <button type="button" class="link" id="lockSkip">usar só neste aparelho</button>
+  <button type="button" class="link" id="lockSkip">continuar sem sincronizar (só este aparelho)</button>
 </form></div>
 
 <script>
@@ -481,7 +483,7 @@ async function push(retry=true){
   if(r.ok){sha=(await r.json()).content.sha;status('💞 sincronizado');} else status('erro ao salvar ('+r.status+')');
 }
 function merge(theirs,mine){const m=(a,b)=>{const map=new Map(a.map(x=>[x.id,x]));b.forEach(x=>map.set(x.id,x));return[...map.values()];};
-  return{events:m(theirs.events,mine.events),notes:m(theirs.notes,mine.notes)};}
+  return{events:m(theirs.events,mine.events),notes:m(theirs.notes,mine.notes),users:m(theirs.users||[],mine.users||[])};}
 function save(rerender=true){localStorage.setItem('cd-data',JSON.stringify(data)); if(rerender)renderAll(); push();}
 /* ---------- couple code: token encrypted with the code (PBKDF2 + AES-GCM) ---------- */
 const DATA_REPO='leobastos7/CoupleDate-dados', SITE_REPO='leobastos7/CoupleDate';
@@ -492,7 +494,20 @@ async function seal(token,code){const salt=crypto.getRandomValues(new Uint8Array
   const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyFrom(code,salt),enc.encode(token));return{v:1,salt:b2a(salt),iv:b2a(iv),ct:b2a(ct)};}
 async function unseal(v,code){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:a2b(v.iv)},await keyFrom(code,a2b(v.salt)),a2b(v.ct));return new TextDecoder().decode(pt);}
 async function getVault(){try{const r=await fetch('vault.json?t='+Date.now());return r.ok?await r.json():null;}catch{return null;}}
-function login(token){cfg={repo:DATA_REPO,token};localStorage.setItem('cd-cfg',JSON.stringify(cfg));$('#lock').classList.remove('open');pull();}
+function login(token){cfg={repo:DATA_REPO,token};localStorage.setItem('cd-cfg',JSON.stringify(cfg));$('#lock').classList.remove('open');return pull();}
+
+/* ---------- accounts: stored in the shared data, so the same name = the same account on any device ---------- */
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').trim().toLowerCase();
+async function signIn(name){
+  data.users=data.users||[];
+  let u=data.users.find(x=>norm(x.name)===norm(name)), isNew=!u;
+  if(isNew){u={id:uid(),name:name.trim(),since:new Date().toISOString()};data.users.push(u);save(false);}
+  localStorage.setItem('cd-user',u.id); setName(u.name); hearts();
+  const others=data.users.filter(x=>x.id!==u.id).map(x=>x.name);
+  ask(isNew?`Conta criada, ${u.name}! 💕`:`Que bom te ver, ${u.name}! 💕`,
+    isNew?(others.length?`Você está no calendário com ${others.join(' e ')}.`:'Agora é só seu par entrar com o próprio nome e o mesmo código.')
+         :'Você entrou na mesma conta dos seus outros aparelhos.','Entrar','💑',true);
+}
 
 function shake(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');}
 function setName(n){localStorage.setItem('cd-name',n);showName();}
@@ -504,16 +519,17 @@ function openLock(withCode){needCode=withCode;const f=$('#lockForm');
   f.code.required=withCode; $('#lock').classList.add('open'); setTimeout(()=>(f.username.value?f.code:f.username).focus(),50);}
 $('#lockForm').onsubmit=async e=>{e.preventDefault();const f=e.target,btn=f.querySelector('.btn'),name=f.username.value.trim();
   if(!name){shake(f);return;}
-  if(!needCode){setName(name);$('#lock').classList.remove('open');hearts();return;}
+  if(!needCode){$('#lock').classList.remove('open');if(cfg.token)await pull();signIn(name);return;}
   btn.textContent='Abrindo…';
-  try{const tk=await unseal(await getVault(),f.code.value);setName(name);login(tk);hearts();}
-  catch{shake(f);f.code.value='';f.code.placeholder='código errado 💔';}
+  let tk; try{tk=await unseal(await getVault(),f.code.value);}
+  catch{shake(f);f.code.value='';f.code.placeholder='código errado 💔';btn.textContent='Entrar';return;}
+  await login(tk); signIn(name);
   btn.textContent='Entrar';};
 $('#lockSkip').onclick=()=>{const n=$('#lockForm').username.value.trim();if(!n){shake($('#lockForm'));return;}
   setName(n);localStorage.setItem('cd-local','1');$('#lock').classList.remove('open');status('só neste aparelho');};
 
 $('#cfgBtn').onclick=()=>{$('#cfgMsg').textContent=cfg.token?'Este aparelho já está conectado 💞':'';$('#logoutBtn').style.display=cfg.token?'':'none';open('#cfgModal');};
-$('#logoutBtn').onclick=async()=>{close();if(await ask('Sair deste aparelho?','Os dados de vocês continuam salvos. Para voltar, é só digitar o nome e o código de novo.','Sair','🚪')){['cd-cfg','cd-local','cd-name','cd-data'].forEach(k=>localStorage.removeItem(k));location.reload();}};
+$('#logoutBtn').onclick=async()=>{close();if(await ask('Sair deste aparelho?','Os dados de vocês continuam salvos. Para voltar, é só digitar o nome e o código de novo.','Sair','🚪')){['cd-cfg','cd-local','cd-name','cd-user','cd-data'].forEach(k=>localStorage.removeItem(k));location.reload();}};
 $('#cfgForm').onsubmit=async e=>{e.preventDefault();const f=e.target,token=f.token.value.trim(),code=f.code.value;
   if(!token||code.trim().length<8){$('#cfgMsg').textContent='Preencha o token e um código de pelo menos 8 caracteres.';return;}
   $('#cfgMsg').textContent='Testando o token…';
@@ -530,8 +546,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull();});
 
 function renderAll(){renderCal();renderDay();renderNotes();}
 renderAll(); showName();
-if(cfg.token){ pull(); if(!localStorage.getItem('cd-name')) openLock(false); }
-else getVault().then(v=>{ if(v&&!localStorage.getItem('cd-local')) openLock(true);
+if(cfg.token){ pull(); if(!localStorage.getItem('cd-user')) openLock(false); }
+else getVault().then(v=>{ if(v) openLock(true); // not synced yet: always offer to join the shared calendar
   else { status('só neste aparelho'); if(!localStorage.getItem('cd-name')) openLock(false); } });
 </script>
 </body>
