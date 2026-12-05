@@ -344,7 +344,7 @@ $('#next').onclick=()=>{view.setMonth(view.getMonth()+1);renderCal();};
 /* "De quem?": "Nós" + each account's name; colors follow the account order */
 const PCOL=['#7ba7d9','#d98bc7','#8cc49a','#e0a96d'];
 const users=()=>data.users||[];
-const CHALK='<svg class="chalk-heart" viewBox="0 0 24 24" aria-hidden="true"><path filter="url(#chalkF)" d="M12 20.5C6.5 16.6 3.5 13.6 3.5 10.2 3.5 7.6 5.5 5.8 7.8 5.8c1.7 0 3.2 1 4.2 2.6 1-1.6 2.5-2.6 4.2-2.6 2.3 0 4.3 1.8 4.3 4.4 0 3.4-3 6.4-8.5 10.3Z" fill="none" stroke="#ef6f72" stroke-width="2.4" stroke-linejoin="round"/></svg>';
+const CHALK='<svg class="chalk-heart" viewBox="0 0 24 24" aria-hidden="true"><path filter="url(#chalkF)" d="M12 20.5C6.5 16.6 3.5 13.6 3.5 10.2 3.5 7.6 5.5 5.8 7.8 5.8c1.7 0 3.2 1 4.2 2.6 1-1.6 2.5-2.6 4.2-2.6 2.3 0 4.3 1.8 4.3 4.4 0 3.4-3 6.4-8.5 10.3Z" fill="none" stroke="#ef6f72" stroke-width="2.8" stroke-linejoin="round"/></svg>';
 function whoInfo(w){ if(!w||w==='nos') return {label:'💑',color:''};
   const i=users().findIndex(u=>u.id===w); if(i<0) return {label:'',color:''};
   return {label:users()[i].name.charAt(0).toUpperCase(),color:PCOL[i%PCOL.length]}; }
