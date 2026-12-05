@@ -263,6 +263,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
   <p class="hint">Só precisa ser feito <b>uma vez</b>, por uma de vocês dois. Cole o token do GitHub e escolha um código. Depois, nos outros aparelhos, basta digitar o código.<br>O token é guardado <b>criptografado com o código</b>: sem o código, ninguém consegue usá-lo. Use um código longo (uma frase de vocês é ótimo).</p>
   <div class="field"><label>Token do GitHub</label><input name="token" type="password" placeholder="github_pat_..." autocomplete="off"></div>
   <div class="field"><label>Código do casal (mín. 8 caracteres)</label><input name="code" type="password" minlength="8" placeholder="ex.: nosso-primeiro-date-no-japa"></div>
+  <button type="button" class="btn ghost" id="notifBtn" style="width:100%;margin-bottom:10px">🔔 Ativar notificações neste aparelho</button>
   <p class="hint" id="cfgMsg"></p>
   <div class="actions">
     <button type="button" class="btn danger" id="logoutBtn">Sair</button>
@@ -500,6 +501,30 @@ async function poll(){
   }catch{}
 }
 setInterval(poll,8000);
+/* ---------- phone notifications (Web Push via GitHub Action in the data repo) ---------- */
+const VAPID_PUBLIC='BErmVUnKmNtMj2MENIwI0-Iw67WCEvZCMMDTfQfDL-e13kwdEHViF47dCAgwpVjjWbe1kNSQRyIjvYU4Qm9Zpd8';
+const urlB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0));};
+const canPush=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+async function enableNotif(){
+  if(!canPush()){ask('Notificações indisponíveis','No iPhone, primeiro adicione o Couple♥Date à tela de início (Compartilhar → Adicionar à Tela de Início) e abra por lá.','Ok','🔔',true);return;}
+  if(!cfg.token){toast('Entre com o código do casal primeiro 💌');return;}
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted'){toast('🔕 Notificações bloqueadas no navegador');return;}
+  const reg=await navigator.serviceWorker.ready;
+  const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64(VAPID_PUBLIC)});
+  const j=sub.toJSON();
+  data.subs=(data.subs||[]).filter(s=>s.id!==j.endpoint);
+  data.subs.push({id:j.endpoint,user:localStorage.getItem('cd-user')||'',name:localStorage.getItem('cd-name')||'',sub:j});
+  localStorage.setItem('cd-notif','on'); save(false); notifLabel(); hearts(); toast('🔔 Notificações ativadas');
+}
+function notifLabel(){const on=localStorage.getItem('cd-notif')==='on'&&canPush()&&Notification.permission==='granted';
+  $('#notifBtn').textContent=on?'🔔 Notificações ativadas neste aparelho':'🔔 Ativar notificações neste aparelho';$('#notifBtn').disabled=on;}
+$('#notifBtn').onclick=enableNotif;
+// offer once, right after signing in
+async function offerNotif(){ if(!canPush()||localStorage.getItem('cd-notif')||Notification.permission==='denied')return;
+  localStorage.setItem('cd-notif','asked');
+  if(await ask('Quer ser avisado(a)? 🔔','Mandamos uma notificação no celular quando seu par mudar algo na agenda ou no mural.','Quero!','🔔')) enableNotif(); }
 function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),3200);}
 
 async function push(retry=true){
@@ -513,7 +538,7 @@ async function pushNow(retry){
   if(r.ok){sha=(await r.json()).content.sha;status('💞 sincronizado');} else status('erro ao salvar ('+r.status+')');
 }
 function merge(theirs,mine){const m=(a,b)=>{const map=new Map(a.map(x=>[x.id,x]));b.forEach(x=>map.set(x.id,x));return[...map.values()];};
-  return{events:m(theirs.events,mine.events),notes:m(theirs.notes,mine.notes),users:m(theirs.users||[],mine.users||[])};}
+  return{events:m(theirs.events,mine.events),notes:m(theirs.notes,mine.notes),users:m(theirs.users||[],mine.users||[]),subs:m(theirs.subs||[],mine.subs||[]),lastBy:mine.lastBy};}
 function save(rerender=true){data.lastBy=localStorage.getItem('cd-name')||'';localStorage.setItem('cd-data',JSON.stringify(data)); if(rerender)renderAll(); push();}
 /* ---------- couple code: token encrypted with the code (PBKDF2 + AES-GCM) ---------- */
 const DATA_REPO='coupledate/CoupleDate-dados', SITE_REPO='coupledate/coupledate.github.io';
@@ -534,7 +559,7 @@ async function signIn(name){
   if(isNew){u={id:uid(),name:name.trim(),since:new Date().toISOString()};data.users.push(u);save(false);}
   localStorage.setItem('cd-user',u.id); setName(u.name); hearts();
   const others=data.users.filter(x=>x.id!==u.id).map(x=>x.name);
-  ask(isNew?`Conta criada, ${u.name}! 💕`:`Que bom te ver, ${u.name}! 💕`,
+  return ask(isNew?`Conta criada, ${u.name}! 💕`:`Que bom te ver, ${u.name}! 💕`,
     isNew?(others.length?`Você está no calendário com ${others.join(' e ')}.`:'Agora é só seu par entrar com o próprio nome e o mesmo código.')
          :'Você entrou na mesma conta dos seus outros aparelhos.','Entrar','💑',true);
 }
@@ -549,16 +574,16 @@ function openLock(withCode){needCode=withCode;const f=$('#lockForm');
   f.code.required=withCode; $('#lock').classList.add('open'); setTimeout(()=>(f.username.value?f.code:f.username).focus(),50);}
 $('#lockForm').onsubmit=async e=>{e.preventDefault();const f=e.target,btn=f.querySelector('.btn'),name=f.username.value.trim();
   if(!name){shake(f);return;}
-  if(!needCode){$('#lock').classList.remove('open');if(cfg.token)await pull();signIn(name);return;}
+  if(!needCode){$('#lock').classList.remove('open');if(cfg.token)await pull();await signIn(name);offerNotif();return;}
   btn.textContent='Abrindo…';
   let tk; try{tk=await unseal(await getVault(),f.code.value);}
   catch{shake(f);f.code.value='';f.code.placeholder='código errado 💔';btn.textContent='Entrar';return;}
-  await login(tk); signIn(name);
+  await login(tk); await signIn(name); offerNotif();
   btn.textContent='Entrar';};
 $('#lockSkip').onclick=()=>{const n=$('#lockForm').username.value.trim();if(!n){shake($('#lockForm'));return;}
   setName(n);localStorage.setItem('cd-local','1');$('#lock').classList.remove('open');status('só neste aparelho');};
 
-$('#cfgBtn').onclick=()=>{$('#cfgMsg').textContent=cfg.token?'Este aparelho já está conectado 💞':'';$('#logoutBtn').style.display=cfg.token?'':'none';open('#cfgModal');};
+$('#cfgBtn').onclick=()=>{notifLabel();$('#cfgMsg').textContent=cfg.token?'Este aparelho já está conectado 💞':'';$('#logoutBtn').style.display=cfg.token?'':'none';open('#cfgModal');};
 $('#logoutBtn').onclick=async()=>{close();if(await ask('Sair deste aparelho?','Os dados de vocês continuam salvos. Para voltar, é só digitar o nome e o código de novo.','Sair','🚪')){['cd-cfg','cd-local','cd-name','cd-user','cd-data'].forEach(k=>localStorage.removeItem(k));location.reload();}};
 $('#cfgForm').onsubmit=async e=>{e.preventDefault();const f=e.target,token=f.token.value.trim(),code=f.code.value;
   if(!token||code.trim().length<8){$('#cfgMsg').textContent='Preencha o token e um código de pelo menos 8 caracteres.';return;}
@@ -576,7 +601,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull();});
 
 function renderAll(){renderCal();renderDay();renderNotes();}
 renderAll(); showName();
-if(cfg.token){ pull(); if(!localStorage.getItem('cd-user')) openLock(false); }
+if(cfg.token){ pull(); if(!localStorage.getItem('cd-user')) openLock(false); else setTimeout(offerNotif,1500); }
 else getVault().then(v=>{ if(v) openLock(true); // not synced yet: always offer to join the shared calendar
   else { status('só neste aparelho'); if(!localStorage.getItem('cd-name')) openLock(false); } });
 </script>
