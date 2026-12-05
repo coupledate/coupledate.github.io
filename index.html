@@ -510,7 +510,7 @@ async function enableNotif(){
   if(!canPush()){ask('Notificações indisponíveis','No iPhone, primeiro adicione o Couple♥Date à tela de início (Compartilhar → Adicionar à Tela de Início) e abra por lá.','Ok','🔔',true);return;}
   if(!cfg.token){toast('Entre com o código do casal primeiro 💌');return;}
   const perm=await Notification.requestPermission();
-  if(perm!=='granted'){toast('🔕 Notificações bloqueadas no navegador');return;}
+  if(perm!=='granted'){ask('As notificações estão bloqueadas 🔕',perm==='denied'?'Para liberar: toque no cadeado (ou ⓘ) ao lado do endereço → Permissões → Notificações → Permitir. Se o app estiver instalado: segure o ícone → Informações do app → Notificações → ativar. Depois toque de novo em 🔔.':'Você fechou o pedido sem responder. Toque de novo em 🔔 e escolha Permitir.','Entendi','🔕',true);return;}
   const reg=await navigator.serviceWorker.ready;
   const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64(VAPID_PUBLIC)});
   const j=sub.toJSON();
