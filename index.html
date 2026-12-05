@@ -137,6 +137,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
 .empty{color:var(--muted);text-align:center;padding:20px;font-size:14px}
 
 .logo{white-space:nowrap}@media(max-width:420px){.logo{font-size:22px}.sync{font-size:10px}.icon-btn{width:36px;height:36px}}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--surface);color:var(--text);box-shadow:var(--shadow);border:1.5px solid var(--accent);padding:10px 18px;border-radius:999px;z-index:70;font-weight:500;animation:toastIn 3.2s ease forwards}
+@keyframes toastIn{0%{opacity:0;transform:translate(-50%,-20px)}10%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-10px)}}
 .sync{text-align:right;line-height:1.3}.sync b{color:var(--text);font-weight:600;font-size:13px}
 /* confirm */
 .backdrop.ask{align-items:center;z-index:40}
@@ -482,17 +484,37 @@ async function pull(){
     data=JSON.parse(b64d(j.content)); localStorage.setItem('cd-data',JSON.stringify(data)); renderAll(); status('💞 sincronizado');
   }catch(e){status('offline ('+e+')');}
 }
+/* ---------- live refresh: ask GitHub every few seconds if data.json changed (304 = nothing new, cheap) ---------- */
+let etag=null, saving=false;
+async function poll(){
+  if(!cfg.token||document.hidden||saving||document.querySelector('.backdrop.open,.lock.open')) return;
+  try{
+    const h=hdr(); if(etag) h['If-None-Match']=etag;
+    const r=await fetch(api(),{headers:h,cache:'no-store'});
+    if(r.status===304||!r.ok) return;
+    etag=r.headers.get('ETag'); const j=await r.json();
+    if(j.sha===sha||saving) return;
+    sha=j.sha; data=JSON.parse(b64d(j.content)); localStorage.setItem('cd-data',JSON.stringify(data)); renderAll(); status('💞 sincronizado');
+    const me=localStorage.getItem('cd-name');
+    if(data.lastBy&&data.lastBy!==me) toast(`💞 ${data.lastBy} atualizou a agenda`);
+  }catch{}
+}
+setInterval(poll,8000);
+function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),3200);}
+
 async function push(retry=true){
   if(!cfg.repo||!cfg.token)return;
-  status('salvando…');
-  const r=await fetch(api(),{method:'PUT',headers:hdr(),body:JSON.stringify({message:'Couple♥Date: atualização',content:b64e(JSON.stringify(data,null,1)),sha:sha||undefined})});
+  status('salvando…'); saving=true; try{ return await pushNow(retry); } finally{ saving=false; }
+}
+async function pushNow(retry){
+  const r=await fetch(api(),{method:'PUT',headers:hdr(),body:JSON.stringify({message:'Couple♥Date: atualização'+(data.lastBy?' por '+data.lastBy:''),content:b64e(JSON.stringify(data,null,1)),sha:sha||undefined})});
   if(r.status===409||r.status===422){ if(retry){ // someone else saved: merge by id and try again
-      const mine=data; await pull(); data=merge(data,mine); return push(false);} }
+      const mine=data; await pull(); data=merge(data,mine); return pushNow(false);} }
   if(r.ok){sha=(await r.json()).content.sha;status('💞 sincronizado');} else status('erro ao salvar ('+r.status+')');
 }
 function merge(theirs,mine){const m=(a,b)=>{const map=new Map(a.map(x=>[x.id,x]));b.forEach(x=>map.set(x.id,x));return[...map.values()];};
   return{events:m(theirs.events,mine.events),notes:m(theirs.notes,mine.notes),users:m(theirs.users||[],mine.users||[])};}
-function save(rerender=true){localStorage.setItem('cd-data',JSON.stringify(data)); if(rerender)renderAll(); push();}
+function save(rerender=true){data.lastBy=localStorage.getItem('cd-name')||'';localStorage.setItem('cd-data',JSON.stringify(data)); if(rerender)renderAll(); push();}
 /* ---------- couple code: token encrypted with the code (PBKDF2 + AES-GCM) ---------- */
 const DATA_REPO='coupledate/CoupleDate-dados', SITE_REPO='coupledate/coupledate.github.io';
 const enc=new TextEncoder(), b2a=b=>btoa(String.fromCharCode(...new Uint8Array(b))), a2b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
