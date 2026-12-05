@@ -77,6 +77,12 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
 .ev b{display:block;font-weight:600;font-size:14px}
 .ev small{color:var(--muted);font-size:12px}
 .chalk-heart{width:20px;height:20px;vertical-align:-4px;margin-right:6px}.ev .chalk-heart{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
+.rep-ic{width:18px;height:18px;vertical-align:-4px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.chip.on .rep-ic{color:var(--accent-strong);animation:spin .7s cubic-bezier(.4,1.4,.5,1)}
+.chip:hover .rep-ic{animation:spin .7s cubic-bezier(.4,1.4,.5,1)}
+.ask-icon .rep-ic{width:44px;height:44px;margin:0;color:var(--accent-strong)}
+.ev .rep-ic{width:13px;height:13px;margin:0 0 0 5px;vertical-align:-2px;color:var(--accent-strong)}
+@keyframes spin{from{transform:rotate(-360deg)}}
 .chip .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.ev .av{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px;font-style:normal;margin-right:6px;vertical-align:1px}
 @keyframes pop{from{transform:scale(.8);opacity:0}}
 .now-line{position:absolute;left:48px;right:0;height:2px;background:var(--accent-strong);z-index:2;pointer-events:none}
@@ -231,7 +237,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
   </div>
   <div class="field"><label>De quem?</label><div class="chips" id="whoChips">
   </div></div>
-  <div class="field"><label>Repetir</label><div class="chips" id="repChips"><button type="button" class="chip" data-v="">Não repete</button><button type="button" class="chip" data-v="weekly">🔁 Toda semana</button></div></div>
+  <div class="field"><label>Repetir</label><div class="chips" id="repChips"><button type="button" class="chip" data-v="">Não repete</button><button type="button" class="chip" data-v="weekly"><svg class="rep-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-5.3L20 8"/><path d="M20 3v5h-5"/><path d="M20 13a8 8 0 0 1-14 5.3L4 16"/><path d="M4 21v-5h5"/></svg>Toda semana</button></div></div>
   <div class="field"><label>Anotações</label><textarea name="notes" rows="3" placeholder="Levar presente, reservar mesa..."></textarea></div>
   <div class="actions">
     <button type="button" class="btn danger" id="evDel">Excluir</button>
@@ -346,6 +352,7 @@ $('#prev').onclick=()=>{view.setMonth(view.getMonth()-1);renderCal();};
 $('#next').onclick=()=>{view.setMonth(view.getMonth()+1);renderCal();};
 
 /* ---------- day timeline ---------- */
+const REP='<svg class="rep-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-5.3L20 8"/><path d="M20 3v5h-5"/><path d="M20 13a8 8 0 0 1-14 5.3L4 16"/><path d="M4 21v-5h5"/></svg>';
 /* weekly repeat: an event with repeat:'weekly' shows on every same weekday from its start date on, minus skipped days */
 const dayNum=k=>Math.round(new Date(k+'T12:00').getTime()/864e5);
 function eventsOn(k){return data.events.filter(e=>e.date===k||(e.repeat==='weekly'&&k>e.date&&(dayNum(k)-dayNum(e.date))%7===0&&!(e.skip||[]).includes(k)));}
@@ -370,7 +377,7 @@ function renderDay(){
   for(let hr=0;hr<24;hr++){
     const here=evs.filter(e=>+e.start.slice(0,2)===hr);
     h+=`<div class="hour"><span>${pad(hr)}:00</span><div class="slot" data-h="${hr}">${here.map(e=>
-      {const w=whoInfo(e.who);return `<div class="ev" data-id="${e.id}" ${w.color?`style="border-color:${w.color}"`:''}><b>${w.label==='💑'?CHALK:w.label?`<i class="av" style="background:${w.color}">${esc(w.label)}</i>`:''}${esc(e.title)}${e.repeat?' 🔁':''}</b><small>${e.start}${e.end?' – '+e.end:''}${e.notes?' · '+esc(e.notes):''}</small></div>`}).join('')}</div></div>`;
+      {const w=whoInfo(e.who);return `<div class="ev" data-id="${e.id}" ${w.color?`style="border-color:${w.color}"`:''}><b>${w.label==='💑'?CHALK:w.label?`<i class="av" style="background:${w.color}">${esc(w.label)}</i>`:''}${esc(e.title)}${e.repeat?REP:''}</b><small>${e.start}${e.end?' – '+e.end:''}${e.notes?' · '+esc(e.notes):''}</small></div>`}).join('')}</div></div>`;
   }
   const tl=$('#timeline'); tl.innerHTML=h;
   if(sel===iso(new Date())){const n=new Date();const line=document.createElement('div');line.className='now-line';
@@ -402,7 +409,7 @@ $('#evForm').onsubmit=e=>{e.preventDefault();const f=e.target;
   data.events=data.events.filter(x=>x.id!==o.id).concat(o); if(!(o.repeat&&editEv))sel=o.date; close(); save(); hearts(); };
 $('#evDel').onclick=async()=>{const ev=editEv;close();
   if(ev.repeat==='weekly'){
-    const r=await ask('Excluir compromisso que repete 🔁',`“${ev.title}” acontece toda semana. O que vocês querem apagar?`,'Toda a repetição','🗓️',false,'Só este dia');
+    const r=await ask('Excluir compromisso que repete',`“${ev.title}” acontece toda semana. O que vocês querem apagar?`,'Toda a repetição','🔄',false,'Só este dia');
     if(r==='alt'){ if(sel===ev.date){ // first occurrence: move the start one week ahead
         const d=new Date(ev.date+'T12:00');d.setDate(d.getDate()+7);ev.date=iso(d);} else ev.skip=[...(ev.skip||[]),sel];
       save();return;}
@@ -456,7 +463,7 @@ $('#ntDel').onclick=async()=>{const n=editNt;close();
 /* ---------- confirm dialog in site palette ---------- */
 function ask(title,text,okLabel,icon='💭',single=false,alt=''){return new Promise(res=>{
   $('#askAlt').textContent=alt;$('#askAlt').style.display=alt?'':'none';
-  $('#askIcon').textContent=icon;$('#askTitle').textContent=title;$('#askText').textContent=text;
+  $('#askIcon').innerHTML=icon.startsWith('<')?icon:esc(icon);$('#askTitle').textContent=title;$('#askText').textContent=text;
   $('#askOk').textContent=okLabel;$('#askNo').style.display=single?'none':'';
   const m=$('#askModal');m.classList.add('open');
   const done=v=>{m.classList.remove('open');$('#askOk').onclick=$('#askNo').onclick=$('#askAlt').onclick=m.onclick=null;res(v);};
