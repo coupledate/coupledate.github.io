@@ -477,6 +477,7 @@ async function pull(){
   status('sincronizando…');
   try{const r=await fetch(api()+'?t='+Date.now(),{headers:hdr()});
     if(r.status===404){sha=null;await push();return;}
+    if(r.status===401){status('🔑 token expirou: crie um novo código em ⚙️');return;}
     if(!r.ok)throw r.status; const j=await r.json(); sha=j.sha;
     data=JSON.parse(b64d(j.content)); localStorage.setItem('cd-data',JSON.stringify(data)); renderAll(); status('💞 sincronizado');
   }catch(e){status('offline ('+e+')');}
