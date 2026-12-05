@@ -76,7 +76,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
 .ev{border-radius:12px;padding:8px 10px;background:var(--accent-soft);border-left:4px solid var(--accent);cursor:pointer;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
 .ev b{display:block;font-weight:600;font-size:14px}
 .ev small{color:var(--muted);font-size:12px}
-.ev[data-who=eu]{border-color:#7ba7d9}.ev[data-who=ela]{border-color:#d98bc7}
+.chip .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.ev .av{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px;font-style:normal;margin-right:6px;vertical-align:1px}
 @keyframes pop{from{transform:scale(.8);opacity:0}}
 .now-line{position:absolute;left:48px;right:0;height:2px;background:var(--accent-strong);z-index:2;pointer-events:none}
 .now-line::before{content:'❤';position:absolute;left:-8px;top:-10px;font-size:12px;color:var(--accent-strong)}
@@ -226,9 +226,6 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
     <div class="field"><label>Fim</label><input type="time" name="end"></div>
   </div>
   <div class="field"><label>De quem?</label><div class="chips" id="whoChips">
-    <button type="button" class="chip" data-v="nos">💑 Nós</button>
-    <button type="button" class="chip" data-v="eu">🙋‍♂️ Ele</button>
-    <button type="button" class="chip" data-v="ela">🙋‍♀️ Ela</button>
   </div></div>
   <div class="field"><label>Anotações</label><textarea name="notes" rows="3" placeholder="Levar presente, reservar mesa..."></textarea></div>
   <div class="actions">
@@ -342,7 +339,14 @@ $('#prev').onclick=()=>{view.setMonth(view.getMonth()-1);renderCal();};
 $('#next').onclick=()=>{view.setMonth(view.getMonth()+1);renderCal();};
 
 /* ---------- day timeline ---------- */
-const WHO={nos:'💑',eu:'🙋‍♂️',ela:'🙋‍♀️'};
+/* "De quem?": "Nós" + each account's name; colors follow the account order */
+const PCOL=['#7ba7d9','#d98bc7','#8cc49a','#e0a96d'];
+const users=()=>data.users||[];
+function whoInfo(w){ if(!w||w==='nos') return {label:'💑',color:''};
+  const i=users().findIndex(u=>u.id===w); if(i<0) return {label:'',color:''};
+  return {label:users()[i].name.charAt(0).toUpperCase(),color:PCOL[i%PCOL.length]}; }
+function renderWho(){ $('#whoChips').innerHTML=`<button type="button" class="chip" data-v="nos">💑 Nós</button>`+
+  users().map((u,i)=>`<button type="button" class="chip" data-v="${u.id}"><i class="dot" style="background:${PCOL[i%PCOL.length]}"></i>${esc(u.name)}</button>`).join(''); }
 function renderDay(){
   const d=new Date(sel+'T00:00');
   $('#pillNum').textContent=d.getDate();
@@ -354,7 +358,7 @@ function renderDay(){
   for(let hr=0;hr<24;hr++){
     const here=evs.filter(e=>+e.start.slice(0,2)===hr);
     h+=`<div class="hour"><span>${pad(hr)}:00</span><div class="slot" data-h="${hr}">${here.map(e=>
-      `<div class="ev" data-id="${e.id}" data-who="${e.who}"><b>${WHO[e.who]||''} ${esc(e.title)}</b><small>${e.start}${e.end?' – '+e.end:''}${e.notes?' · '+esc(e.notes):''}</small></div>`).join('')}</div></div>`;
+      {const w=whoInfo(e.who);return `<div class="ev" data-id="${e.id}" ${w.color?`style="border-color:${w.color}"`:''}><b>${w.label==='💑'?'💑 ':w.label?`<i class="av" style="background:${w.color}">${esc(w.label)}</i>`:''}${esc(e.title)}</b><small>${e.start}${e.end?' – '+e.end:''}${e.notes?' · '+esc(e.notes):''}</small></div>`}).join('')}</div></div>`;
   }
   const tl=$('#timeline'); tl.innerHTML=h;
   if(sel===iso(new Date())){const n=new Date();const line=document.createElement('div');line.className='now-line';
@@ -376,7 +380,7 @@ function openEv(ev,time){
   editEv=ev; const f=$('#evForm');
   $('#evTitle').textContent=ev?'Editar compromisso':'Novo compromisso';
   f.title.value=ev?.title||''; f.date.value=ev?.date||sel; f.start.value=ev?.start||time||'19:00';
-  f.end.value=ev?.end||''; f.notes.value=ev?.notes||''; chipSel('#whoChips',ev?.who||'nos');
+  f.end.value=ev?.end||''; f.notes.value=ev?.notes||''; renderWho(); chipSel('#whoChips',users().some(u=>u.id===ev?.who)?ev.who:'nos');
   $('#evDel').style.display=ev?'':'none'; open('#evModal'); setTimeout(()=>f.title.focus(),50);
 }
 $('#evForm').onsubmit=e=>{e.preventDefault();const f=e.target;
