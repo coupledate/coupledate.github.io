@@ -409,7 +409,7 @@ $('#evForm').onsubmit=e=>{e.preventDefault();const f=e.target;
   data.events=data.events.filter(x=>x.id!==o.id).concat(o); if(!(o.repeat&&editEv))sel=o.date; close(); save(); hearts(); };
 $('#evDel').onclick=async()=>{const ev=editEv;close();
   if(ev.repeat==='weekly'){
-    const r=await ask('Excluir compromisso que repete',`“${ev.title}” acontece toda semana. O que vocês querem apagar?`,'Toda a repetição','🔄',false,'Só este dia');
+    const r=await ask('Excluir compromisso que repete',`“${ev.title}” acontece toda semana. O que vocês querem apagar?`,'Toda a repetição',REP,false,'Só este dia');
     if(r==='alt'){ if(sel===ev.date){ // first occurrence: move the start one week ahead
         const d=new Date(ev.date+'T12:00');d.setDate(d.getDate()+7);ev.date=iso(d);} else ev.skip=[...(ev.skip||[]),sel];
       save();return;}
