@@ -1,13 +1,13 @@
-// Couple♥Date service worker: shows push notifications sent by the GitHub Action in CoupleDate-dados.
+// Couple♥Date service worker v2: shows push notifications sent by the GitHub Action in CoupleDate-dados.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', e => {
   const d = e.data ? e.data.json() : {};
   e.waitUntil((async () => {
-    // If the app is open on screen, the page already refreshes itself and shows a toast.
+    // Only skip when the app is open and in use: the page then refreshes itself and shows a toast.
     const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    if (open.some(c => c.visibilityState === 'visible')) return;
+    if (open.some(c => c.focused)) return;
     await self.registration.showNotification(d.title || 'Couple♥Date', {
       body: d.body || 'A agenda de vocês foi atualizada 💕',
       icon: 'icon-192.png',
