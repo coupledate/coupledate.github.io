@@ -231,6 +231,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
   </div>
   <div class="field"><label>De quem?</label><div class="chips" id="whoChips">
   </div></div>
+  <div class="field"><label>Repetir</label><div class="chips" id="repChips"><button type="button" class="chip" data-v="">Não repete</button><button type="button" class="chip" data-v="weekly">🔁 Toda semana</button></div></div>
   <div class="field"><label>Anotações</label><textarea name="notes" rows="3" placeholder="Levar presente, reservar mesa..."></textarea></div>
   <div class="actions">
     <button type="button" class="btn danger" id="evDel">Excluir</button>
@@ -279,6 +280,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
   <p id="askText" class="hint"></p>
   <div class="actions">
     <button type="button" class="btn ghost" id="askNo">Cancelar</button>
+    <button type="button" class="btn ghost" id="askAlt" style="display:none"></button>
     <button type="button" class="btn" id="askOk"></button>
   </div>
 </div></div>
@@ -322,7 +324,7 @@ function renderCal(){
   const today=iso(new Date()); let h='';
   for(let i=0;i<42;i++){
     const d=new Date(start); d.setDate(start.getDate()+i); const k=iso(d);
-    const n=data.events.filter(e=>e.date===k).length;
+    const n=eventsOn(k).length;
     const cls=['day',d.getMonth()!==view.getMonth()&&'out',k===today&&'today',k===sel&&'sel'].filter(Boolean).join(' ');
     h+=`<button class="${cls}" data-d="${k}" ${k===sel?'style="view-transition-name:dayhl"':''}>${d.getDate()}<span class="dots">${'<i></i>'.repeat(Math.min(n,3))}</span></button>`;
   }
@@ -344,6 +346,10 @@ $('#prev').onclick=()=>{view.setMonth(view.getMonth()-1);renderCal();};
 $('#next').onclick=()=>{view.setMonth(view.getMonth()+1);renderCal();};
 
 /* ---------- day timeline ---------- */
+/* weekly repeat: an event with repeat:'weekly' shows on every same weekday from its start date on, minus skipped days */
+const dayNum=k=>Math.round(new Date(k+'T12:00').getTime()/864e5);
+function eventsOn(k){return data.events.filter(e=>e.date===k||(e.repeat==='weekly'&&k>e.date&&(dayNum(k)-dayNum(e.date))%7===0&&!(e.skip||[]).includes(k)));}
+$('#repChips').onclick=e=>{const c=e.target.closest('.chip');if(c)chipSel('#repChips',c.dataset.v);};
 /* "De quem?": "Nós" + each account's name; colors follow the account order */
 const PCOL=['#7ba7d9','#d98bc7','#8cc49a','#e0a96d'];
 const users=()=>data.users||[];
@@ -358,13 +364,13 @@ function renderDay(){
   $('#pillNum').textContent=d.getDate();
   $('#pillWk').textContent=d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');
   $('#dayLbl').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
-  const evs=data.events.filter(e=>e.date===sel).sort((a,b)=>a.start.localeCompare(b.start));
+  const evs=eventsOn(sel).sort((a,b)=>a.start.localeCompare(b.start));
   $('#dayCount').textContent=evs.length?`${evs.length} compromisso${evs.length>1?'s':''} 💕`:'Dia livre — que tal um date? 💌';
   let h='';
   for(let hr=0;hr<24;hr++){
     const here=evs.filter(e=>+e.start.slice(0,2)===hr);
     h+=`<div class="hour"><span>${pad(hr)}:00</span><div class="slot" data-h="${hr}">${here.map(e=>
-      {const w=whoInfo(e.who);return `<div class="ev" data-id="${e.id}" ${w.color?`style="border-color:${w.color}"`:''}><b>${w.label==='💑'?CHALK:w.label?`<i class="av" style="background:${w.color}">${esc(w.label)}</i>`:''}${esc(e.title)}</b><small>${e.start}${e.end?' – '+e.end:''}${e.notes?' · '+esc(e.notes):''}</small></div>`}).join('')}</div></div>`;
+      {const w=whoInfo(e.who);return `<div class="ev" data-id="${e.id}" ${w.color?`style="border-color:${w.color}"`:''}><b>${w.label==='💑'?CHALK:w.label?`<i class="av" style="background:${w.color}">${esc(w.label)}</i>`:''}${esc(e.title)}${e.repeat?' 🔁':''}</b><small>${e.start}${e.end?' – '+e.end:''}${e.notes?' · '+esc(e.notes):''}</small></div>`}).join('')}</div></div>`;
   }
   const tl=$('#timeline'); tl.innerHTML=h;
   if(sel===iso(new Date())){const n=new Date();const line=document.createElement('div');line.className='now-line';
@@ -386,14 +392,21 @@ function openEv(ev,time){
   editEv=ev; const f=$('#evForm');
   $('#evTitle').textContent=ev?'Editar compromisso':'Novo compromisso';
   f.title.value=ev?.title||''; f.date.value=ev?.date||sel; f.start.value=ev?.start||time||'19:00';
-  f.end.value=ev?.end||''; f.notes.value=ev?.notes||''; renderWho(); chipSel('#whoChips',users().some(u=>u.id===ev?.who)?ev.who:'nos');
+  f.end.value=ev?.end||''; f.notes.value=ev?.notes||''; chipSel('#repChips',ev?.repeat||''); renderWho(); chipSel('#whoChips',users().some(u=>u.id===ev?.who)?ev.who:'nos');
   $('#evDel').style.display=ev?'':'none'; open('#evModal'); setTimeout(()=>f.title.focus(),50);
 }
 $('#evForm').onsubmit=e=>{e.preventDefault();const f=e.target;
   const o={id:editEv?.id||uid(),title:f.title.value.trim(),date:f.date.value,start:f.start.value,end:f.end.value,notes:f.notes.value.trim(),who:$('#whoChips .on')?.dataset.v||'nos'};
+  const rep=$('#repChips .on')?.dataset.v||''; if(rep){o.repeat=rep;o.skip=editEv?.skip||[];}
   o.by=editEv?.by||localStorage.getItem('cd-name')||'';
-  data.events=data.events.filter(x=>x.id!==o.id).concat(o); sel=o.date; close(); save(); hearts(); };
+  data.events=data.events.filter(x=>x.id!==o.id).concat(o); if(!(o.repeat&&editEv))sel=o.date; close(); save(); hearts(); };
 $('#evDel').onclick=async()=>{const ev=editEv;close();
+  if(ev.repeat==='weekly'){
+    const r=await ask('Excluir compromisso que repete 🔁',`“${ev.title}” acontece toda semana. O que vocês querem apagar?`,'Toda a repetição','🗓️',false,'Só este dia');
+    if(r==='alt'){ if(sel===ev.date){ // first occurrence: move the start one week ahead
+        const d=new Date(ev.date+'T12:00');d.setDate(d.getDate()+7);ev.date=iso(d);} else ev.skip=[...(ev.skip||[]),sel];
+      save();return;}
+    if(r){data.events=data.events.filter(x=>x.id!==ev.id);save();} else openEv(ev); return;}
   if(await ask('Excluir este compromisso?',`“${ev.title}” vai sumir da agenda de vocês.`,'Excluir','🗓️')){data.events=data.events.filter(x=>x.id!==ev.id);save();}
   else openEv(ev);};
 
@@ -441,11 +454,13 @@ $('#ntDel').onclick=async()=>{const n=editNt;close();
   else openNt(n);};
 
 /* ---------- confirm dialog in site palette ---------- */
-function ask(title,text,okLabel,icon='💭',single=false){return new Promise(res=>{
+function ask(title,text,okLabel,icon='💭',single=false,alt=''){return new Promise(res=>{
+  $('#askAlt').textContent=alt;$('#askAlt').style.display=alt?'':'none';
   $('#askIcon').textContent=icon;$('#askTitle').textContent=title;$('#askText').textContent=text;
   $('#askOk').textContent=okLabel;$('#askNo').style.display=single?'none':'';
   const m=$('#askModal');m.classList.add('open');
-  const done=v=>{m.classList.remove('open');$('#askOk').onclick=$('#askNo').onclick=m.onclick=null;res(v);};
+  const done=v=>{m.classList.remove('open');$('#askOk').onclick=$('#askNo').onclick=$('#askAlt').onclick=m.onclick=null;res(v);};
+  $('#askAlt').onclick=()=>done('alt');
   $('#askOk').onclick=()=>done(true);$('#askNo').onclick=()=>done(false);m.onclick=e=>{if(e.target===m)done(false);};});}
 
 /* ---------- heart burst on completion ---------- */
