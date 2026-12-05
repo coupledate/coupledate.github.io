@@ -76,6 +76,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
 .ev{border-radius:12px;padding:8px 10px;background:var(--accent-soft);border-left:4px solid var(--accent);cursor:pointer;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
 .ev b{display:block;font-weight:600;font-size:14px}
 .ev small{color:var(--muted);font-size:12px}
+.chalk-heart{width:20px;height:20px;vertical-align:-4px;margin-right:6px}.ev .chalk-heart{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
 .chip .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.ev .av{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px;font-style:normal;margin-right:6px;vertical-align:1px}
 @keyframes pop{from{transform:scale(.8);opacity:0}}
 .now-line{position:absolute;left:48px;right:0;height:2px;background:var(--accent-strong);z-index:2;pointer-events:none}
@@ -170,6 +171,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute"><filter id="chalkF" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="2.4" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0.9" result="d"/><feTurbulence type="fractalNoise" baseFrequency="5" seed="3" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.4 1.5" result="m"/><feComposite in="d" in2="m" operator="in"/></filter></svg>
 <div class="app">
   <header>
     <div class="logo">Couple<span class="h">♥</span>Date</div>
@@ -342,10 +344,11 @@ $('#next').onclick=()=>{view.setMonth(view.getMonth()+1);renderCal();};
 /* "De quem?": "Nós" + each account's name; colors follow the account order */
 const PCOL=['#7ba7d9','#d98bc7','#8cc49a','#e0a96d'];
 const users=()=>data.users||[];
+const CHALK='<svg class="chalk-heart" viewBox="0 0 24 24" aria-hidden="true"><path filter="url(#chalkF)" d="M12 20.5C6.5 16.6 3.5 13.6 3.5 10.2 3.5 7.6 5.5 5.8 7.8 5.8c1.7 0 3.2 1 4.2 2.6 1-1.6 2.5-2.6 4.2-2.6 2.3 0 4.3 1.8 4.3 4.4 0 3.4-3 6.4-8.5 10.3Z" fill="none" stroke="#ef6f72" stroke-width="2.4" stroke-linejoin="round"/></svg>';
 function whoInfo(w){ if(!w||w==='nos') return {label:'💑',color:''};
   const i=users().findIndex(u=>u.id===w); if(i<0) return {label:'',color:''};
   return {label:users()[i].name.charAt(0).toUpperCase(),color:PCOL[i%PCOL.length]}; }
-function renderWho(){ $('#whoChips').innerHTML=`<button type="button" class="chip" data-v="nos">💑 Nós</button>`+
+function renderWho(){ $('#whoChips').innerHTML=`<button type="button" class="chip" data-v="nos">${CHALK}Nós</button>`+
   users().map((u,i)=>`<button type="button" class="chip" data-v="${u.id}"><i class="dot" style="background:${PCOL[i%PCOL.length]}"></i>${esc(u.name)}</button>`).join(''); }
 function renderDay(){
   const d=new Date(sel+'T00:00');
@@ -358,7 +361,7 @@ function renderDay(){
   for(let hr=0;hr<24;hr++){
     const here=evs.filter(e=>+e.start.slice(0,2)===hr);
     h+=`<div class="hour"><span>${pad(hr)}:00</span><div class="slot" data-h="${hr}">${here.map(e=>
-      {const w=whoInfo(e.who);return `<div class="ev" data-id="${e.id}" ${w.color?`style="border-color:${w.color}"`:''}><b>${w.label==='💑'?'💑 ':w.label?`<i class="av" style="background:${w.color}">${esc(w.label)}</i>`:''}${esc(e.title)}</b><small>${e.start}${e.end?' – '+e.end:''}${e.notes?' · '+esc(e.notes):''}</small></div>`}).join('')}</div></div>`;
+      {const w=whoInfo(e.who);return `<div class="ev" data-id="${e.id}" ${w.color?`style="border-color:${w.color}"`:''}><b>${w.label==='💑'?CHALK:w.label?`<i class="av" style="background:${w.color}">${esc(w.label)}</i>`:''}${esc(e.title)}</b><small>${e.start}${e.end?' – '+e.end:''}${e.notes?' · '+esc(e.notes):''}</small></div>`}).join('')}</div></div>`;
   }
   const tl=$('#timeline'); tl.innerHTML=h;
   if(sel===iso(new Date())){const n=new Date();const line=document.createElement('div');line.className='now-line';
