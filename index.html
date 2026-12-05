@@ -77,7 +77,29 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
 .ev b{display:block;font-weight:600;font-size:14px}
 .ev small{color:var(--muted);font-size:12px}
 .chalk-heart{width:20px;height:20px;vertical-align:-4px;margin-right:6px}.ev .chalk-heart{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
-.rep-ic{width:18px;height:18px;vertical-align:-4px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* Icons8 "Puffy" icons (https://icons8.com), drawn in currentColor through a CSS mask so they follow the theme */
+.ic{display:inline-block;width:1.2em;height:1.2em;vertical-align:-.25em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;flex:none}
+.i-moon{--i:url("https://img.icons8.com/?id=TF7fxaCBVl5D&format=png&size=96")}
+.i-sun{--i:url("https://img.icons8.com/?id=g1rkNtB2IPNE&format=png&size=96")}
+.i-settings{--i:url("https://img.icons8.com/?id=UCX4DI82AU0H&format=png&size=96")}
+.i-calendar{--i:url("https://img.icons8.com/?id=xeqj9ls556HH&format=png&size=96")}
+.i-pin{--i:url("https://img.icons8.com/?id=DVk0VpidUUiD&format=png&size=96")}
+.i-think{--i:url("https://img.icons8.com/?id=EzTSwbQ9IB6g&format=png&size=96")}
+.i-cart{--i:url("https://img.icons8.com/?id=9ow6sRlc21c9&format=png&size=96")}
+.i-idea{--i:url("https://img.icons8.com/?id=bcjP2gO2Z0ku&format=png&size=96")}
+.i-exit{--i:url("https://img.icons8.com/?id=n9aysyUpRtGD&format=png&size=96")}
+.i-bell{--i:url("https://img.icons8.com/?id=H1UeFcv5ogFU&format=png&size=96")}
+.i-belloff{--i:url("https://img.icons8.com/?id=woiVy8rAOPwj&format=png&size=96")}
+.i-love{--i:url("https://img.icons8.com/?id=0DdFHSK8uNN7&format=png&size=96")}
+.i-repeat{--i:url("https://img.icons8.com/?id=UwgyGhAWpmx5&format=png&size=96")}
+.icon-btn .ic{width:22px;height:22px}
+#themeBtn.turn .ic{animation:spin .6s cubic-bezier(.4,1.4,.5,1)}
+.tabs .ic,.chip .ic{margin-right:4px}
+.notes-head .ic{color:var(--accent-strong)}
+.ask-icon .ic{width:46px;height:46px;color:var(--accent-strong)}
+.postit .tag .ic{width:17px;height:17px}
+.credit{text-align:center;font-size:11px;color:var(--muted);margin:28px 0 0}.credit a{color:inherit}
+.rep-ic{width:18px;height:18px;vertical-align:-4px;margin-right:6px}
 .chip.on .rep-ic{color:var(--accent-strong);animation:spin .7s cubic-bezier(.4,1.4,.5,1)}
 .chip:hover .rep-ic{animation:spin .7s cubic-bezier(.4,1.4,.5,1)}
 .ask-icon .rep-ic{width:44px;height:44px;margin:0;color:var(--accent-strong)}
@@ -185,8 +207,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
     <div class="logo">Couple<span class="h">♥</span>Date</div>
     <div class="hdr-right">
       <span class="sync"><b id="hello"></b><br><span id="sync"></span></span>
-      <button class="icon-btn" id="themeBtn" title="Tema">🌙</button>
-      <button class="icon-btn" id="cfgBtn" title="Sincronizar">⚙️</button>
+      <button class="icon-btn" id="themeBtn" title="Tema"><i class="ic i-moon" aria-hidden="true"></i></button>
+      <button class="icon-btn" id="cfgBtn" title="Sincronizar"><i class="ic i-settings" aria-hidden="true"></i></button>
     </div>
   </header>
 
@@ -215,14 +237,15 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
   </div>
 
   <section class="view" id="v-notes" style="display:none">
-    <div class="notes-head"><h2>Nosso mural 📌</h2></div>
+    <div class="notes-head"><h2>Nosso mural <i class="ic i-pin" aria-hidden="true"></i></h2></div>
     <div class="board" id="board"></div>
   </section>
 </div>
+<p class="credit"><a href="https://icons8.com/" target="_blank" rel="noopener">Ícones por Icons8</a></p>
 
 <nav class="tabs">
-  <button data-tab="cal" class="on">📅 Agenda</button>
-  <button data-tab="notes">📌 Mural</button>
+  <button data-tab="cal" class="on"><i class="ic i-calendar" aria-hidden="true"></i> Agenda</button>
+  <button data-tab="notes"><i class="ic i-pin" aria-hidden="true"></i> Mural</button>
 </nav>
 <button class="fab" id="fab">+</button>
 
@@ -237,7 +260,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
   </div>
   <div class="field"><label>De quem?</label><div class="chips" id="whoChips">
   </div></div>
-  <div class="field"><label>Repetir</label><div class="chips" id="repChips"><button type="button" class="chip" data-v="">Não repete</button><button type="button" class="chip" data-v="weekly"><svg class="rep-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-5.3L20 8"/><path d="M20 3v5h-5"/><path d="M20 13a8 8 0 0 1-14 5.3L4 16"/><path d="M4 21v-5h5"/></svg>Toda semana</button></div></div>
+  <div class="field"><label>Repetir</label><div class="chips" id="repChips"><button type="button" class="chip" data-v="">Não repete</button><button type="button" class="chip" data-v="weekly"><i class="ic i-repeat rep-ic" aria-hidden="true"></i>Toda semana</button></div></div>
   <div class="field"><label>Anotações</label><textarea name="notes" rows="3" placeholder="Levar presente, reservar mesa..."></textarea></div>
   <div class="actions">
     <button type="button" class="btn danger" id="evDel">Excluir</button>
@@ -250,9 +273,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
 <div class="backdrop" id="ntModal"><form class="sheet" id="ntForm">
   <h3>Post-it</h3>
   <div class="field"><label>Tipo</label><div class="chips" id="kindChips">
-    <button type="button" class="chip" data-v="lembrete">💭 Lembrete</button>
-    <button type="button" class="chip" data-v="compras">🛒 Compras</button>
-    <button type="button" class="chip" data-v="ideia">✨ Ideia</button>
+    <button type="button" class="chip" data-v="lembrete"><i class="ic i-think" aria-hidden="true"></i>Lembrete</button>
+    <button type="button" class="chip" data-v="compras"><i class="ic i-cart" aria-hidden="true"></i>Compras</button>
+    <button type="button" class="chip" data-v="ideia"><i class="ic i-idea" aria-hidden="true"></i>Ideia</button>
   </div></div>
   <div class="field"><label>Título</label><input name="title" placeholder="Mercado"></div>
   <div class="field"><label>Texto (no modo Compras, um item por linha)</label><textarea name="body" rows="5"></textarea></div>
@@ -270,7 +293,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
   <p class="hint">Só precisa ser feito <b>uma vez</b>, por uma de vocês dois. Cole o token do GitHub e escolha um código. Depois, nos outros aparelhos, basta digitar o código.<br>O token é guardado <b>criptografado com o código</b>: sem o código, ninguém consegue usá-lo. Use um código longo (uma frase de vocês é ótimo).</p>
   <div class="field"><label>Token do GitHub</label><input name="token" type="password" placeholder="github_pat_..." autocomplete="off"></div>
   <div class="field"><label>Código do casal (mín. 8 caracteres)</label><input name="code" type="password" minlength="8" placeholder="ex.: nosso-primeiro-date-no-japa"></div>
-  <button type="button" class="btn ghost" id="notifBtn" style="width:100%;margin-bottom:10px">🔔 Ativar notificações neste aparelho</button>
+  <button type="button" class="btn ghost" id="notifBtn" style="width:100%;margin-bottom:10px"><i class="ic i-bell" aria-hidden="true"></i> Ativar notificações neste aparelho</button>
   <p class="hint" id="cfgMsg"></p>
   <div class="actions">
     <button type="button" class="btn danger" id="logoutBtn">Sair</button>
@@ -294,16 +317,18 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
 <!-- lock screen -->
 <div class="lock" id="lock"><form class="lock-card" id="lockForm">
   <div class="logo big">Couple<span class="h">♥</span>Date</div>
-  <p>Entre com o seu nome 💌<br><small>Já entrou em outro aparelho? Use o mesmo nome: é a mesma conta.</small></p>
+  <p>Entre com o seu nome <i class="ic i-love" aria-hidden="true"></i><br><small>Já entrou em outro aparelho? Use o mesmo nome: é a mesma conta.</small></p>
   <input name="username" placeholder="seu nome" autocomplete="username" maxlength="20" required>
   <p id="codeHint">E o código do casal:</p>
   <input name="code" type="password" placeholder="código do casal" autocomplete="current-password">
   <button class="btn">Entrar</button>
   <button type="button" class="link" id="lockSkip">continuar sem sincronizar (só este aparelho)</button>
+  <p class="credit" style="margin:0"><a href="https://icons8.com/" target="_blank" rel="noopener">Ícones por Icons8</a></p>
 </form></div>
 
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const IC=n=>`<i class="ic i-${n}" aria-hidden="true"></i>`; // Icons8 icon, see .ic in the CSS
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -318,10 +343,10 @@ let tab='cal';
 
 /* ---------- theme ---------- */
 function setTheme(t){document.documentElement.dataset.theme=t;localStorage.setItem('cd-theme',t);
-  $('#themeBtn').textContent=t==='dark'?'☀️':'🌙';
+  $('#themeBtn').innerHTML=IC(t==='dark'?'sun':'moon');
   document.querySelector('meta[name=theme-color]').content=t==='dark'?'#0f0c0c':'#f5ede1';}
 setTheme(localStorage.getItem('cd-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
-$('#themeBtn').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+$('#themeBtn').onclick=()=>{setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');$('#themeBtn').classList.add('turn');};
 
 /* ---------- calendar ---------- */
 function renderCal(){
@@ -352,7 +377,7 @@ $('#prev').onclick=()=>{view.setMonth(view.getMonth()-1);renderCal();};
 $('#next').onclick=()=>{view.setMonth(view.getMonth()+1);renderCal();};
 
 /* ---------- day timeline ---------- */
-const REP='<svg class="rep-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-5.3L20 8"/><path d="M20 3v5h-5"/><path d="M20 13a8 8 0 0 1-14 5.3L4 16"/><path d="M4 21v-5h5"/></svg>';
+const REP='<i class="ic i-repeat rep-ic" aria-hidden="true"></i>';
 /* weekly repeat: an event with repeat:'weekly' shows on every same weekday from its start date on, minus skipped days */
 const dayNum=k=>Math.round(new Date(k+'T12:00').getTime()/864e5);
 function eventsOn(k){return data.events.filter(e=>e.date===k||(e.repeat==='weekly'&&k>e.date&&(dayNum(k)-dayNum(e.date))%7===0&&!(e.skip||[]).includes(k)));}
@@ -372,7 +397,7 @@ function renderDay(){
   $('#pillWk').textContent=d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');
   $('#dayLbl').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
   const evs=eventsOn(sel).sort((a,b)=>a.start.localeCompare(b.start));
-  $('#dayCount').textContent=evs.length?`${evs.length} compromisso${evs.length>1?'s':''} 💕`:'Dia livre — que tal um date? 💌';
+  $('#dayCount').innerHTML=evs.length?`${evs.length} compromisso${evs.length>1?'s':''} 💕`:'Dia livre — que tal um date? '+IC('love');
   let h='';
   for(let hr=0;hr<24;hr++){
     const here=evs.filter(e=>+e.start.slice(0,2)===hr);
@@ -414,11 +439,11 @@ $('#evDel').onclick=async()=>{const ev=editEv;close();
         const d=new Date(ev.date+'T12:00');d.setDate(d.getDate()+7);ev.date=iso(d);} else ev.skip=[...(ev.skip||[]),sel];
       save();return;}
     if(r){data.events=data.events.filter(x=>x.id!==ev.id);save();} else openEv(ev); return;}
-  if(await ask('Excluir este compromisso?',`“${ev.title}” vai sumir da agenda de vocês.`,'Excluir','🗓️')){data.events=data.events.filter(x=>x.id!==ev.id);save();}
+  if(await ask('Excluir este compromisso?',`“${ev.title}” vai sumir da agenda de vocês.`,'Excluir',IC('calendar'))){data.events=data.events.filter(x=>x.id!==ev.id);save();}
   else openEv(ev);};
 
 /* ---------- notes ---------- */
-const KIND={lembrete:'💭',compras:'🛒',ideia:'✨'};
+const KIND={lembrete:IC('think'),compras:IC('cart'),ideia:IC('idea')};
 function renderNotes(){
   const b=$('#board');
   b.innerHTML=`<button class="add-note" id="addNote"><span>+</span>${data.notes.length?'Novo post-it':'Cole o primeiro post-it 💛'}</button>`+data.notes.map((n,i)=>{
@@ -454,14 +479,14 @@ $('#ntForm').onsubmit=e=>{e.preventDefault();const f=e.target;const kind=$('#kin
   const i=data.notes.findIndex(x=>x.id===o.id); if(i>=0)data.notes[i]=o; else data.notes.unshift(o);
   close(); save(); hearts(); };
 $('#ntDel').onclick=async()=>{const n=editNt;close();
-  if(await ask('Arrancar este post-it?',n.title?`“${n.title}” vai sair do mural.`:'Ele vai sair do mural.','Arrancar','📌')){
+  if(await ask('Arrancar este post-it?',n.title?`“${n.title}” vai sair do mural.`:'Ele vai sair do mural.','Arrancar',IC('pin'))){
     const el=document.querySelector(`.postit[data-id="${n.id}"]`);
     if(el){el.classList.add('tear');await new Promise(r=>setTimeout(r,380));}
     data.notes=data.notes.filter(x=>x.id!==n.id);save();}
   else openNt(n);};
 
 /* ---------- confirm dialog in site palette ---------- */
-function ask(title,text,okLabel,icon='💭',single=false,alt=''){return new Promise(res=>{
+function ask(title,text,okLabel,icon=IC('think'),single=false,alt=''){return new Promise(res=>{
   $('#askAlt').textContent=alt;$('#askAlt').style.display=alt?'':'none';
   $('#askIcon').innerHTML=icon.startsWith('<')?icon:esc(icon);$('#askTitle').textContent=title;$('#askText').textContent=text;
   $('#askOk').textContent=okLabel;$('#askNo').style.display=single?'none':'';
@@ -529,25 +554,25 @@ const urlB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.leng
 const canPush=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 async function enableNotif(){
-  if(!canPush()){ask('Notificações indisponíveis','No iPhone, primeiro adicione o Couple♥Date à tela de início (Compartilhar → Adicionar à Tela de Início) e abra por lá.','Ok','🔔',true);return;}
-  if(!cfg.token){toast('Entre com o código do casal primeiro 💌');return;}
+  if(!canPush()){ask('Notificações indisponíveis','No iPhone, primeiro adicione o Couple♥Date à tela de início (Compartilhar → Adicionar à Tela de Início) e abra por lá.','Ok',IC('bell'),true);return;}
+  if(!cfg.token){toast('Entre com o código do casal primeiro','love');return;}
   const perm=await Notification.requestPermission();
-  if(perm!=='granted'){ask('As notificações estão bloqueadas 🔕',perm==='denied'?'Para liberar: toque no cadeado (ou ⓘ) ao lado do endereço → Permissões → Notificações → Permitir. Se o app estiver instalado: segure o ícone → Informações do app → Notificações → ativar. Depois toque de novo em 🔔.':'Você fechou o pedido sem responder. Toque de novo em 🔔 e escolha Permitir.','Entendi','🔕',true);return;}
+  if(perm!=='granted'){ask('As notificações estão bloqueadas',perm==='denied'?'Para liberar: toque no cadeado (ou ⓘ) ao lado do endereço → Permissões → Notificações → Permitir. Se o app estiver instalado: segure o ícone → Informações do app → Notificações → ativar. Depois toque de novo em “Ativar notificações”.':'Você fechou o pedido sem responder. Toque de novo em “Ativar notificações” e escolha Permitir.','Entendi',IC('belloff'),true);return;}
   const reg=await navigator.serviceWorker.ready;
   const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64(VAPID_PUBLIC)});
   const j=sub.toJSON();
   data.subs=(data.subs||[]).filter(s=>s.id!==j.endpoint);
   data.subs.push({id:j.endpoint,user:localStorage.getItem('cd-user')||'',name:localStorage.getItem('cd-name')||'',sub:j});
-  localStorage.setItem('cd-notif','on'); save(false); notifLabel(); hearts(); toast('🔔 Notificações ativadas');
+  localStorage.setItem('cd-notif','on'); save(false); notifLabel(); hearts(); toast('Notificações ativadas','bell');
 }
 function notifLabel(){const on=localStorage.getItem('cd-notif')==='on'&&canPush()&&Notification.permission==='granted';
-  $('#notifBtn').textContent=on?'🔔 Notificações ativadas neste aparelho':'🔔 Ativar notificações neste aparelho';$('#notifBtn').disabled=on;}
+  $('#notifBtn').innerHTML=IC('bell')+(on?' Notificações ativadas neste aparelho':' Ativar notificações neste aparelho');$('#notifBtn').disabled=on;}
 $('#notifBtn').onclick=enableNotif;
 // offer once, right after signing in
 async function offerNotif(){ if(!canPush()||localStorage.getItem('cd-notif')||Notification.permission==='denied')return;
   localStorage.setItem('cd-notif','asked');
-  if(await ask('Quer ser avisado(a)? 🔔','Mandamos uma notificação no celular quando seu par mudar algo na agenda ou no mural.','Quero!','🔔')) enableNotif(); }
-function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),3200);}
+  if(await ask('Quer ser avisado(a)?','Mandamos uma notificação no celular quando seu par mudar algo na agenda ou no mural.','Quero!',IC('bell'))) enableNotif(); }
+function toast(t,icon){const el=document.createElement('div');el.className='toast';el.textContent=t;if(icon)el.insertAdjacentHTML('afterbegin',IC(icon)+' ');document.body.appendChild(el);setTimeout(()=>el.remove(),3200);}
 
 async function push(retry=true){
   if(!cfg.repo||!cfg.token)return;
@@ -606,7 +631,7 @@ $('#lockSkip').onclick=()=>{const n=$('#lockForm').username.value.trim();if(!n){
   setName(n);localStorage.setItem('cd-local','1');$('#lock').classList.remove('open');status('só neste aparelho');};
 
 $('#cfgBtn').onclick=()=>{notifLabel();$('#cfgMsg').textContent=cfg.token?'Este aparelho já está conectado 💞':'';$('#logoutBtn').style.display=cfg.token?'':'none';open('#cfgModal');};
-$('#logoutBtn').onclick=async()=>{close();if(await ask('Sair deste aparelho?','Os dados de vocês continuam salvos. Para voltar, é só digitar o nome e o código de novo.','Sair','🚪')){['cd-cfg','cd-local','cd-name','cd-user','cd-data'].forEach(k=>localStorage.removeItem(k));location.reload();}};
+$('#logoutBtn').onclick=async()=>{close();if(await ask('Sair deste aparelho?','Os dados de vocês continuam salvos. Para voltar, é só digitar o nome e o código de novo.','Sair',IC('exit'))){['cd-cfg','cd-local','cd-name','cd-user','cd-data'].forEach(k=>localStorage.removeItem(k));location.reload();}};
 $('#cfgForm').onsubmit=async e=>{e.preventDefault();const f=e.target,token=f.token.value.trim(),code=f.code.value;
   if(!token||code.trim().length<8){$('#cfgMsg').textContent='Preencha o token e um código de pelo menos 8 caracteres.';return;}
   $('#cfgMsg').textContent='Testando o token…';

@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "icons": {
+    "pack": "puffy",
+    "sizes": [96],
+    "color": "currentColor",
+    "items": {
+      "moon": { "id": "TF7fxaCBVl5D", "commonName": "crescent-moon" },
+      "sun": { "id": "g1rkNtB2IPNE", "commonName": "sun" },
+      "settings": { "id": "UCX4DI82AU0H", "commonName": "settings" },
+      "calendar": { "id": "xeqj9ls556HH", "commonName": "calendar" },
+      "pin": { "id": "DVk0VpidUUiD", "commonName": "pin" },
+      "think": { "id": "EzTSwbQ9IB6g", "commonName": "thinking-bubble" },
+      "cart": { "id": "9ow6sRlc21c9", "commonName": "shopping-cart" },
+      "idea": { "id": "bcjP2gO2Z0ku", "commonName": "idea" },
+      "exit": { "id": "n9aysyUpRtGD", "commonName": "exit" },
+      "bell": { "id": "H1UeFcv5ogFU", "commonName": "appointment-reminders" },
+      "belloff": { "id": "woiVy8rAOPwj", "commonName": "no-reminders" },
+      "love": { "id": "0DdFHSK8uNN7", "commonName": "envelope-love-1" },
+      "repeat": { "id": "UwgyGhAWpmx5", "commonName": "synchronize" }
+    }
+  }
+}
